@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Konversi Basis Bilangan</title>
+<style>
+  :root{
+    --bg:#0A0F1E;
+    --panel:#111A2E;
+    --panel2:#0D1425;
+    --border:#223052;
+    --text:#E7ECF7;
+    --muted:#7E8CAF;
+    --amber:#FFB454;
+    --green:#7EE787;
+    --cyan:#5EEAD4;
+    --violet:#C9A9FF;
+    --bad:#FF8080;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    min-height:100vh;
+    background:radial-gradient(1200px 600px at 10% -10%, #14203a 0%, var(--bg) 55%);
+    color:var(--text);
+    font-family:'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
+    padding:28px 16px 60px;
+  }
+  .mono{ font-family: ui-monospace, 'JetBrains Mono', 'IBM Plex Mono', monospace; }
+  .wrap{ max-width:760px; margin:0 auto; }
+  .eyebrow{ font-size:12px; letter-spacing:4px; color:var(--muted); margin-bottom:6px; }
+  h1{ font-size:28px; font-weight:700; margin:0; letter-spacing:-0.5px; }
+  .sub{ color:var(--muted); font-size:14px; margin-top:6px; }
+  .panel{ background:var(--panel); border:1px solid var(--border); border-radius:16px; padding:20px; margin-bottom:16px; }
+  .row{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .row + .row{ margin-top:16px; }
+  .label{ font-size:12px; color:var(--muted); width:46px; }
+  .pill{
+    padding:8px 14px; border-radius:999px; border:1px solid var(--border);
+    background:transparent; color:var(--muted); font-size:13px; letter-spacing:1px;
+    cursor:pointer; transition:all .15s ease;
+  }
+  .pill.active{ background-color: color-mix(in srgb, var(--pc) 13%, transparent); border-color:var(--pc); color:var(--pc); }
+  .swap-btn{
+    margin-left:auto; border:1px solid var(--border); background:transparent; color:var(--muted);
+    border-radius:999px; padding:8px 12px; cursor:pointer; font-size:13px;
+  }
+  .field-title{ font-size:12px; color:var(--muted); margin-bottom:10px; }
+  .input-row{ display:flex; align-items:center; gap:8px; }
+  .input-row input{
+    flex:1; min-width:0; background:var(--panel2); border:1px solid var(--border);
+    border-radius:10px; padding:12px 14px; font-family: ui-monospace, monospace;
+    font-size:22px; outline:none;
+  }
+  .dot{ font-size:22px; color:var(--muted); }
+  .err{ color:var(--bad); font-size:13px; margin-top:10px; }
+  .result-box{
+    background:#060A16; border:1px solid var(--border); border-radius:16px;
+    padding:22px 20px; margin-bottom:16px;
+  }
+  .result-title{ font-size:12px; color:var(--muted); margin-bottom:8px; }
+  .result-value{
+    font-family: ui-monospace, monospace; font-size:30px; word-break:break-all; letter-spacing:1px;
+  }
+  .result-suffix{ color:var(--muted); font-size:16px; margin-left:8px; }
+  .steps-title{ font-size:12px; color:var(--muted); margin-bottom:14px; letter-spacing:1px; }
+  .step{ display:flex; gap:12px; align-items:flex-start; position:relative; padding-bottom:10px; }
+  .step .dot-col{ display:flex; flex-direction:column; align-items:center; width:10px; }
+  .step .dot-mark{ width:8px; height:8px; border-radius:4px; margin-top:4px; flex-shrink:0; }
+  .step .dot-line{ width:1px; flex:1; background:var(--border); margin-top:2px; }
+  .step .step-text{ font-family: ui-monospace, monospace; font-size:13px; color:var(--text); line-height:1.5; }
+  .examples-title{ font-size:12px; color:var(--muted); margin-bottom:12px; letter-spacing:1px; }
+  .example-grid{ display:flex; flex-wrap:wrap; gap:8px; }
+  .example-btn{
+    font-size:12px; padding:7px 10px; border-radius:8px; border:1px solid var(--border);
+    background:var(--panel2); color:var(--text); cursor:pointer; font-family: ui-monospace, monospace;
+  }
+  .footer{ text-align:center; color:var(--muted); font-size:12px; margin-top:24px; }
+  b{ font-weight:700; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div>
+    <div class="eyebrow">SISTEM BILANGAN</div>
+    <h1>Konversi Basis Bilangan</h1>
+    <div class="sub">Biner · Oktal · Desimal · Heksadesimal — lengkap dengan langkah pengerjaan</div>
+  </div>
+
+  <div class="panel" style="margin-top:20px;">
+    <div class="row">
+      <span class="label">Dari</span>
+      <div id="fromPills"></div>
+    </div>
+    <div class="row">
+      <span class="label">Ke</span>
+      <div id="toPills" style="display:flex;gap:10px;flex-wrap:wrap;"></div>
+      <button class="swap-btn" id="swapBtn">⇄ tukar</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="field-title" id="fieldTitle"></div>
+    <div class="input-row">
+      <input id="intInput" class="mono" placeholder="0" value="57" />
+      <span class="dot">.</span>
+      <input id="fracInput" class="mono" placeholder="(opsional)" value="54379" />
+    </div>
+    <div class="err" id="errBox"></div>
+  </div>
+
+  <div class="result-box">
+    <div class="result-title" id="resultTitle"></div>
+    <div class="result-value mono" id="resultValue">—</div>
+  </div>
+
+  <div class="panel" id="stepsPanel" style="display:none;">
+    <div class="steps-title">LANGKAH PENGERJAAN</div>
+    <div id="stepsContainer"></div>
+  </div>
+
+  <div class="panel">
+    <div class="examples-title">CONTOH SOAL DARI PPT03 — klik untuk coba</div>
+    <div class="example-grid" id="exampleGrid"></div>
+  </div>
+
+  <div class="footer">dibuat untuk tugas Number System &amp; Conversions</div>
+</div>
+
+<script>
+// ---------- config ----------
+const BASES = [
+  { id: 2, label: "BIN", name: "Biner", color: "var(--amber)", charset: "01" },
+  { id: 8, label: "OCT", name: "Oktal", color: "var(--cyan)", charset: "01234567" },
+  { id: 10, label: "DEC", name: "Desimal", color: "var(--green)", charset: "0123456789" },
+  { id: 16, label: "HEX", name: "Heksadesimal", color: "var(--violet)", charset: "0123456789ABCDEF" }
+];
+const baseInfo = (id) => BASES.find(b => b.id === id);
+const GROUP_SIZE = { 2: 1, 8: 3, 16: 4 };
+
+const EXAMPLES = [
+  { label: "1) (11101.1011)₂ → Desimal", value: "11101.1011", from: 2, to: 10 },
+  { label: "2) (651.7)₈ → Desimal", value: "651.7", from: 8, to: 10 },
+  { label: "3) (EF9.B)₁₆ → Desimal", value: "EF9.B", from: 16, to: 10 },
+  { label: "4) (57)₁₀ → Biner", value: "57", from: 10, to: 2 },
+  { label: "5) (0.54379)₁₀ → Biner", value: "0.54379", from: 10, to: 2 },
+  { label: "7) (0.7890625)₁₀ → Biner", value: "0.7890625", from: 10, to: 2 },
+  { label: "9) (543.815)₁₀ → Oktal", value: "543.815", from: 10, to: 8 },
+  { label: "10) (683.275)₁₀ → Hex", value: "683.275", from: 10, to: 16 },
+  { label: "11) (11011101111001.01111)₂ → Oktal", value: "11011101111001.01111", from: 2, to: 8 },
+  { label: "12) (527.64)₈ → Biner", value: "527.64", from: 8, to: 2 },
+  { label: "13) (1000110111001.01011)₂ → Hex", value: "1000110111001.01011", from: 2, to: 16 },
+  { label: "14) (A9C7.BD)₁₆ → Biner", value: "A9C7.BD", from: 16, to: 2 }
+];
+
+// ---------- state ----------
+let fromBase = 10;
+let toBase = 2;
+
+// ---------- helpers ----------
+function digitVal(ch) {
+  const c = ch.toUpperCase();
+  if (c >= "0" && c <= "9") return c.charCodeAt(0) - 48;
+  if (c >= "A" && c <= "F") return c.charCodeAt(0) - 55;
+  return -1;
+}
+function valDigit(v) { return v < 10 ? String(v) : String.fromCharCode(55 + v); }
+
+function validate(intPart, fracPart, base) {
+  const check = (s) => [...s].every(ch => digitVal(ch) >= 0 && digitVal(ch) < base);
+  if (intPart === "" && fracPart === "") return "Masukkan angka terlebih dahulu.";
+  if (intPart !== "" && !check(intPart)) return `Digit tidak valid untuk basis ${base}.`;
+  if (fracPart !== "" && !check(fracPart)) return `Digit tidak valid untuk basis ${base}.`;
+  return null;
+}
+
+function intToDecimal(intStr, base) {
+  let acc = 0n;
+  const b = BigInt(base);
+  for (const ch of intStr) acc = acc * b + BigInt(digitVal(ch));
+  return acc;
+}
+
+function fracToDecimal(fracStr, base) {
+  let value = 0;
+  const terms = [];
+  for (let i = 0; i < fracStr.length; i++) {
+    const d = digitVal(fracStr[i]);
+    const power = i + 1;
+    value += d * Math.pow(base, -power);
+    terms.push({ digit: d, power });
+  }
+  return { value, terms };
+}
+
+function decIntToBase(dec, base) {
+  const steps = [];
+  if (dec === 0n) {
+    steps.push({ dividend: 0n, quotient: 0n, remainder: 0n });
+    return { digits: "0", steps };
+  }
+  let n = dec;
+  const b = BigInt(base);
+  const remainders = [];
+  while (n > 0n) {
+    const q = n / b;
+    const r = n % b;
+    steps.push({ dividend: n, quotient: q, remainder: r });
+    remainders.push(Number(r));
+    n = q;
+  }
+  const digits = remainders.reverse().map(valDigit).join("");
+  return { digits, steps };
+}
+
+function decFracToBase(fracValue, base, maxSteps = 12) {
+  const steps = [];
+  let x = fracValue;
+  let digits = "";
+  let exact = x === 0;
+  for (let i = 0; i < maxSteps && x > 1e-10; i++) {
+    const prod = x * base;
+    const digit = Math.floor(prod + 1e-9);
+    const next = prod - digit;
+    steps.push({ before: x, base, prod, digit });
+    digits += valDigit(digit);
+    x = next;
+    if (x <= 1e-7) { exact = true; break; }
+  }
+  return { digits, steps, exact };
+}
+
+function digitToBinChunk(ch, base) {
+  const v = digitVal(ch);
+  const size = GROUP_SIZE[base];
+  return v.toString(2).padStart(size, "0");
+}
+
+function baseToBinaryDirect(intStr, fracStr, base) {
+  const intBin = [...(intStr || "0")].map(ch => digitToBinChunk(ch, base));
+  const fracBin = [...(fracStr || "")].map(ch => digitToBinChunk(ch, base));
+  return {
+    intChunks: intBin,
+    fracChunks: fracBin,
+    intBin: intBin.join("").replace(/^0+(?=\d)/, ""),
+    fracBin: fracBin.join("")
+  };
+}
+
+function binaryToBaseDirect(intBinRaw, fracBinRaw, targetBase) {
+  const size = GROUP_SIZE[targetBase];
+  let intBin = intBinRaw || "0";
+  const padLeft = (size - (intBin.length % size)) % size;
+  intBin = "0".repeat(padLeft) + intBin;
+  const intGroups = intBin.match(new RegExp(`.{1,${size}}`, "g")) || ["0".repeat(size)];
+  const intDigits = intGroups.map(g => valDigit(parseInt(g, 2))).join("").replace(/^0+(?=.)/, "");
+
+  let fracGroups = [];
+  let fracDigits = "";
+  if (fracBinRaw) {
+    let fracBin = fracBinRaw;
+    const padRight = (size - (fracBin.length % size)) % size;
+    fracBin = fracBin + "0".repeat(padRight);
+    fracGroups = fracBin.match(new RegExp(`.{1,${size}}`, "g")) || [];
+    fracDigits = fracGroups.map(g => valDigit(parseInt(g, 2))).join("");
+  }
+  return { intGroups, fracGroups, intDigits: intDigits || "0", fracDigits };
+}
+
+// ---------- DOM builders ----------
+function el(tag, attrs = {}, html) {
+  const e = document.createElement(tag);
+  Object.entries(attrs).forEach(([k, v]) => {
+    if (k === "style") Object.assign(e.style, v);
+    else e.setAttribute(k, v);
+  });
+  if (html !== undefined) e.innerHTML = html;
+  return e;
+}
+
+function renderPills(container, selectedBase, onSelect) {
+  container.innerHTML = "";
+  container.style.display = "flex";
+  container.style.gap = "10px";
+  container.style.flexWrap = "wrap";
+  BASES.forEach(b => {
+    const btn = el("button", { class: "pill" + (b.id === selectedBase ? " active" : "") });
+    btn.style.setProperty("--pc", b.color);
+    btn.textContent = b.label;
+    btn.addEventListener("click", () => onSelect(b.id));
+    container.appendChild(btn);
+  });
+}
+
+function stepLine(colorVar, htmlContent) {
+  const wrap = el("div", { class: "step" });
+  const dotCol = el("div", { class: "dot-col" });
+  const dotMark = el("div", { class: "dot-mark", style: { background: colorVar } });
+  const dotLine = el("div", { class: "dot-line" });
+  dotCol.appendChild(dotMark);
+  dotCol.appendChild(dotLine);
+  const text = el("div", { class: "step-text" }, htmlContent);
+  wrap.appendChild(dotCol);
+  wrap.appendChild(text);
+  return wrap;
+}
+
+// ---------- main render ----------
+function render() {
+  const bf = baseInfo(fromBase);
+  const bt = baseInfo(toBase);
+
+  renderPills(document.getElementById("fromPills"), fromBase, (id) => { fromBase = id; render(); });
+  renderPills(document.getElementById("toPills"), toBase, (id) => { toBase = id; render(); });
+
+  document.getElementById("fieldTitle").textContent =
+    `Masukkan angka (basis ${fromBase}, karakter valid: ${bf.charset})`;
+  document.getElementById("intInput").style.color = bf.color;
+  document.getElementById("fracInput").style.color = bf.color;
+
+  const rawInt = document.getElementById("intInput").value.trim();
+  const rawFrac = document.getElementById("fracInput").value.trim();
+  const errBox = document.getElementById("errBox");
+  const resultValue = document.getElementById("resultValue");
+  const resultTitle = document.getElementById("resultTitle");
+  const stepsPanel = document.getElementById("stepsPanel");
+  const stepsContainer = document.getElementById("stepsContainer");
+
+  resultTitle.textContent = `Hasil dalam ${bt.name.toUpperCase()} (basis ${toBase})`;
+  resultValue.style.color = bt.color;
+  resultValue.style.textShadow = `0 0 18px ${bt.color}55`;
+
+  const error = validate(rawInt, rawFrac, fromBase);
+  stepsContainer.innerHTML = "";
+
+  if (error) {
+    errBox.textContent = error;
+    resultValue.innerHTML = "—";
+    stepsPanel.style.display = "none";
+    return;
+  }
+  errBox.textContent = "";
+
+  const intStr = rawInt === "" ? "0" : rawInt.toUpperCase();
+  const fracStr = rawFrac.toUpperCase();
+  const usesGrouping = [2, 8, 16].includes(fromBase) && [2, 8, 16].includes(toBase);
+
+  let finalAnswer = "";
+  stepsPanel.style.display = "block";
+
+  if (usesGrouping) {
+    // ---- grouping method via binary bridge ----
+    const toBin = baseToBinaryDirect(intStr, fracStr, fromBase);
+    let fromBin, viaBin = null;
+
+    if (fromBase === 2) {
+      fromBin = { intBin: intStr.replace(/^0+(?=\d)/, ""), fracBin: fracStr };
+    } else {
+      fromBin = toBin;
+    }
+
+    let finalIntDigits, finalFracDigits;
+    if (toBase === 2) {
+      finalIntDigits = fromBin.intBin || "0";
+      finalFracDigits = fromBin.fracBin || "";
+    } else {
+      const grouped = binaryToBaseDirect(fromBin.intBin, fromBin.fracBin, toBase);
+      finalIntDigits = grouped.intDigits;
+      finalFracDigits = grouped.fracDigits;
+      viaBin = grouped;
+    }
+
+    const decIntVal = intToDecimal(intStr, fromBase);
+    const decFracVal = fracToDecimal(fracStr, fromBase).value;
+    const decCheck = Number(decIntVal) + decFracVal;
+
+    finalAnswer = finalIntDigits + (finalFracDigits ? "." + finalFracDigits : "");
+
+    stepsContainer.appendChild(stepLine("var(--amber)",
+      `Karena basis ${fromBase} dan ${toBase} sama-sama kelipatan pangkat 2, digunakan metode pengelompokan langsung (tanpa lewat desimal), dijembatani lewat biner.`));
+
+    if (fromBase !== 2) {
+      stepsContainer.appendChild(stepLine(bf.color,
+        `Ubah tiap digit basis ${fromBase} → ${GROUP_SIZE[fromBase]} digit biner:`));
+      stepsContainer.appendChild(stepLine(bf.color,
+        `Bulat: ${toBin.intChunks.join(" | ")}` + (toBin.fracChunks.length ? `  ·  Pecahan: ${toBin.fracChunks.join(" | ")}` : "")));
+    } else {
+      stepsContainer.appendChild(stepLine(bf.color,
+        `Angka biner asal: ${fromBin.intBin}${fromBin.fracBin ? "." + fromBin.fracBin : ""}`));
+    }
+
+    if (toBase !== 2 && viaBin) {
+      stepsContainer.appendChild(stepLine(bt.color,
+        `Kelompokkan biner per ${GROUP_SIZE[toBase]} digit (tambah nol jika perlu), lalu ubah tiap kelompok ke basis ${toBase}:`));
+      stepsContainer.appendChild(stepLine(bt.color,
+        `Bulat: ${viaBin.intGroups.join(" | ")} → ${finalIntDigits}`));
+      if (viaBin.fracGroups.length > 0) {
+        stepsContainer.appendChild(stepLine(bt.color,
+          `Pecahan: ${viaBin.fracGroups.join(" | ")} → ${finalFracDigits}`));
+      }
+    } else if (toBase === 2) {
+      stepsContainer.appendChild(stepLine(bt.color,
+        `Hasil biner (gabungan kelompok di atas) → <b style="color:${bt.color}">${finalIntDigits}${finalFracDigits ? "." + finalFracDigits : ""}</b>`));
+    }
+
+    stepsContainer.appendChild(stepLine("var(--green)",
+      `Cek silang lewat desimal ≈ <b style="color:var(--green)">${decCheck}</b>`));
+
+  } else if (toBase === 10) {
+    // ---- X -> decimal ----
+    const decInt = intToDecimal(intStr, fromBase);
+    const { value: decFracValue, terms: fracTerms } = fracToDecimal(fracStr, fromBase);
+    const total = Number(decInt) + decFracValue;
+    finalAnswer = fracStr ? total.toFixed(Math.min(10, fracStr.length + 4)).replace(/0+$/, "").replace(/\.$/, "") : String(decInt);
+
+    stepsContainer.appendChild(stepLine(bf.color,
+      `Bagian bulat <span style="color:${bf.color}">(${intStr})</span>${fromBase} dijabarkan berdasarkan posisi (pangkat basis ${fromBase}):`));
+    stepsContainer.appendChild(stepLine(bf.color,
+      [...intStr].map((ch, i, arr) => `${digitVal(ch)}·${fromBase}^${arr.length - 1 - i}`).join(" + ") + ` = ${decInt}`));
+
+    if (fracStr) {
+      stepsContainer.appendChild(stepLine(bf.color, `Bagian pecahan dijabarkan dengan pangkat negatif:`));
+      stepsContainer.appendChild(stepLine(bf.color,
+        fracTerms.map(t => `${t.digit}·${fromBase}^-${t.power}`).join(" + ") + ` = ${decFracValue.toFixed(10).replace(/0+$/, "").replace(/\.$/, "")}`));
+    }
+
+    stepsContainer.appendChild(stepLine("var(--green)",
+      `Jumlahkan semua suku → hasil desimal = <b style="color:var(--green)">${finalAnswer}</b>`));
+
+  } else {
+    // ---- via decimal bridge (fromBase could be 10 or not) ----
+    const decInt = intToDecimal(intStr, fromBase);
+    const { value: decFracValue, terms: fracTerms } = fracToDecimal(fracStr, fromBase);
+
+    if (fromBase !== 10) {
+      stepsContainer.appendChild(stepLine(bf.color,
+        `Langkah 0 — ubah dulu (${rawInt}${rawFrac ? "." + rawFrac : ""}) basis ${fromBase} ke desimal:`));
+      stepsContainer.appendChild(stepLine(bf.color,
+        `Bagian bulat: ${[...intStr].map((ch, i, arr) => `${digitVal(ch)}·${fromBase}^${arr.length - 1 - i}`).join(" + ")} = ${decInt}`));
+      if (fracStr) {
+        stepsContainer.appendChild(stepLine(bf.color,
+          `Bagian pecahan: ${fracTerms.map(t => `${t.digit}·${fromBase}^-${t.power}`).join(" + ")} = ${decFracValue.toFixed(8).replace(/0+$/, "").replace(/\.$/, "")}`));
+      }
+    }
+
+    const { digits: intDigits, steps: divSteps } = decIntToBase(decInt, toBase);
+    const { digits: fracDigits, steps: mulSteps, exact } = decFracToBase(decFracValue, toBase);
+    const hasFrac = fracStr.length > 0;
+
+    finalAnswer = intDigits + (hasFrac ? "." + fracDigits + (exact ? "" : "...") : "");
+
+    stepsContainer.appendChild(stepLine(bt.color, `Bagian bulat — bagi berulang dengan ${toBase}:`));
+    divSteps.forEach(s => {
+      stepsContainer.appendChild(stepLine(bt.color,
+        `${s.dividend} ÷ ${toBase} = ${s.quotient} sisa <b style="color:${bt.color}">${valDigit(Number(s.remainder))}</b>`));
+    });
+    stepsContainer.appendChild(stepLine(bt.color,
+      `Dibaca dari sisa terakhir ke pertama → <b style="color:${bt.color}">${intDigits}</b>`));
+
+    if (hasFrac) {
+      stepsContainer.appendChild(stepLine(bt.color, `Bagian pecahan — kali berulang dengan ${toBase}:`));
+      mulSteps.forEach(s => {
+        stepsContainer.appendChild(stepLine(bt.color,
+          `${s.before.toFixed(6)} × ${toBase} = ${s.prod.toFixed(6)} → digit <b style="color:${bt.color}">${valDigit(s.digit)}</b>`));
+      });
+      stepsContainer.appendChild(stepLine(bt.color,
+        exact ? "Sisa akhir = 0 → konversi selesai (exact)." : "Proses tidak berhenti (endless) — dibulatkan sampai beberapa digit."));
+    }
+  }
+
+  resultValue.innerHTML = `${finalAnswer}<span class="result-suffix">${toBase !== 10 ? "base " + toBase : ""}</span>`;
+}
+
+// ---------- examples ----------
+function renderExamples() {
+  const grid = document.getElementById("exampleGrid");
+  EXAMPLES.forEach(ex => {
+    const btn = el("button", { class: "example-btn" });
+    btn.textContent = ex.label;
+    btn.addEventListener("click", () => {
+      const [i, f] = ex.value.split(".");
+      document.getElementById("intInput").value = i || "0";
+      document.getElementById("fracInput").value = f || "";
+      fromBase = ex.from;
+      toBase = ex.to;
+      render();
+    });
+    grid.appendChild(btn);
+  });
+}
+
+// ---------- init ----------
+document.getElementById("intInput").addEventListener("input", render);
+document.getElementById("fracInput").addEventListener("input", render);
+document.getElementById("swapBtn").addEventListener("click", () => {
+  const tmp = fromBase; fromBase = toBase; toBase = tmp; render();
+});
+
+renderExamples();
+render();
+</script>
+</body>
+</html>
